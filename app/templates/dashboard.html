@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Contact Enrichment — dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1a1d23; --muted: #6b7280;
+    --border: #e3e6ea; --accent: #2563eb; --accent-bg: #eff4ff;
+    --ok: #16a34a; --ok-bg: #ecfdf3; --warn: #d97706; --warn-bg: #fff8ec;
+    --bad: #dc2626; --bad-bg: #fef2f2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e6e8eb; --muted: #9aa1ac;
+      --border: #272b33; --accent: #5b8def; --accent-bg: #16213a;
+      --ok: #4ade80; --ok-bg: #0f2a1a; --warn: #fbbf24; --warn-bg: #2a2109;
+      --bad: #f87171; --bad-bg: #2a1212;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 14px; }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .kpi { background: var(--accent-bg); border-radius: 8px; padding: 12px 14px; }
+  .kpi .v { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 11px; color: var(--muted); }
+  .kpi.bad { background: var(--bad-bg); } .kpi.bad .v { color: var(--bad); }
+  .kpi.ok { background: var(--ok-bg); } .kpi.ok .v { color: var(--ok); }
+  button, input, select, textarea { font: inherit; }
+  button { border: none; border-radius: 7px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:disabled { opacity: .5; cursor: default; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar .grow { flex: 1; min-width: 180px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: var(--accent-bg); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+  .b-delivered, .b-completed, .b-success { background: var(--ok-bg); color: var(--ok); }
+  .b-queued, .b-running, .b-delivering { background: var(--accent-bg); color: var(--accent); }
+  .b-delivery_failed, .b-failed, .b-error, .b-unreachable { background: var(--bad-bg); color: var(--bad); }
+  .b-no_data { background: var(--warn-bg); color: var(--warn); }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  #login { max-width: 380px; margin: 80px auto; }
+  #login input { width: 100%; margin: 10px 0; }
+  .err { color: var(--bad); font-size: 13px; }
+  /* drawer */
+  #drawer { position: fixed; inset: 0 0 0 auto; width: min(760px, 100%); background: var(--panel);
+    border-left: 1px solid var(--border); box-shadow: -8px 0 30px rgba(0,0,0,.15);
+    transform: translateX(100%); transition: transform .2s; z-index: 20; overflow-y: auto; padding: 20px 24px; }
+  #drawer.open { transform: none; }
+  #drawer h3 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .kv div { word-break: break-word; }
+  .chg { color: var(--bad); text-decoration: line-through; }
+  .new { color: var(--ok); font-weight: 600; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    overflow: auto; max-height: 340px; font-size: 12px; }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div id="login" class="panel" hidden>
+  <h2>Admin key</h2>
+  <div class="muted">Enter the <span class="mono">ADMIN_API_KEY</span> from the server's .env.
+    It is kept in this browser tab only.</div>
+  <input id="keyInput" type="password" placeholder="admin key" autofocus />
+  <button class="btn-primary" id="loginBtn">Open dashboard</button>
+  <div id="loginErr" class="err"></div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div>
+      <h1>Contact Enrichment</h1>
+      <div class="sub" id="sub">GHL contact → website scrape → GHL webhook</div>
+    </div>
+    <div class="toolbar" style="margin:0">
+      <span class="muted" id="updated"></span>
+      <button class="btn-ghost btn-sm" id="logout">Log out</button>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Overview</h2>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Test a website</h2>
+      <div class="grid2">
+        <input id="tWebsite" placeholder="website (required) e.g. acme.com" />
+        <input id="tEmail" placeholder="CRM email (optional)" />
+        <input id="tPhone" placeholder="CRM phone (optional)" />
+        <input id="tCompany" placeholder="CRM company name (optional)" />
+        <input id="tContact" placeholder="contact_id (optional)" />
+      </div>
+      <div class="toolbar" style="margin:12px 0 0">
+        <label><input type="checkbox" id="tSend" /> also send result to GHL webhook</label>
+        <button class="btn-primary" id="tGo">Run</button>
+        <span id="tMsg" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Jobs</h2>
+      <div class="toolbar">
+        <select id="fStatus">
+          <option value="">All statuses</option>
+          <option value="queued,running,delivering">In progress</option>
+          <option value="delivered">Delivered</option>
+          <option value="completed">Completed (dry run)</option>
+          <option value="delivery_failed,failed">Failed</option>
+        </select>
+        <input id="fQ" class="grow" placeholder="search contact id, name, website, job id…" />
+        <button class="btn-ghost" id="retryFailed">Retry all failed</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Received</th><th>Contact</th><th>Website</th><th>Status</th>
+          <th>Result</th><th>New</th><th>Changes</th><th>Time</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="pager">
+        <span class="muted" id="pageInfo"></span>
+        <div class="toolbar" style="margin:0">
+          <button class="btn-ghost btn-sm" id="prev">‹ Prev</button>
+          <button class="btn-ghost btn-sm" id="next">Next ›</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside id="drawer"></aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let KEY = sessionStorage.getItem("adminKey") || "";
+let page = 0; const PAGE = 50; let openJob = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-API-Key": KEY, "Content-Type": "application/json", ...(opts.headers||{}) } });
+  if (r.status === 401 || r.status === 503) { showLogin(r.status === 503 ? "ADMIN_API_KEY is not set on the server." : "Wrong key."); throw new Error("auth"); }
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  return r.json();
+}
+
+function showLogin(msg) {
+  $("app").hidden = true; $("login").hidden = false; $("loginErr").textContent = msg || "";
+}
+async function login() {
+  KEY = $("keyInput").value.trim();
+  sessionStorage.setItem("adminKey", KEY);
+  try { await api("/api/stats"); $("login").hidden = true; $("app").hidden = false; refresh(); } catch (e) {}
+}
+$("loginBtn").onclick = login;
+$("keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+$("logout").onclick = () => { sessionStorage.removeItem("adminKey"); KEY = ""; showLogin(); };
+
+const fmtTime = (iso) => iso ? new Date(iso).toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}) : "";
+const badge = (s) => s ? `<span class="badge b-${esc(s)}">${esc(String(s).replace("_"," "))}</span>` : "";
+
+async function loadStats() {
+  const s = await api("/api/stats");
+  const c = s.counts || {};
+  const inprog = (c.queued||0) + (c.running||0) + (c.delivering||0);
+  const failed = (c.delivery_failed||0) + (c.failed||0);
+  const tiles = [
+    ["Queue depth", s.queue_depth, ""],
+    ["Workers busy", `${s.busy_workers}/${s.workers}`, ""],
+    ["In progress", inprog, ""],
+    ["Delivered", c.delivered||0, "ok"],
+    ["Dry runs", c.completed||0, ""],
+    ["Failed", failed, failed ? "bad" : ""],
+    ["Done last hour", s.finished_last_hour, ""],
+    ["Total kept", s.total, ""],
+  ];
+  $("kpis").innerHTML = tiles.map(([l,v,cls]) => `<div class="kpi ${cls}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+  $("sub").textContent = `Results → ${s.webhook_url.replace(/(webhook-trigger\/).{8}.*/, "$1…")} · jobs kept ${s.retention_days} days`;
+}
+
+async function loadJobs() {
+  const p = new URLSearchParams({ limit: PAGE, offset: page * PAGE });
+  if ($("fStatus").value) p.set("status", $("fStatus").value);
+  if ($("fQ").value.trim()) p.set("q", $("fQ").value.trim());
+  const d = await api("/api/jobs?" + p);
+  $("rows").innerHTML = d.items.map(j => `
+    <tr data-id="${esc(j.id)}">
+      <td class="muted">${fmtTime(j.created_at)}</td>
+      <td><div class="trunc">${esc(j.contact_name || "—")}</div><div class="mono muted trunc">${esc(j.contact_id || "")}</div></td>
+      <td class="trunc mono">${esc(j.website || "—")}</td>
+      <td>${badge(j.status)}${j.dry_run ? ' <span class="muted">dry</span>' : ""}</td>
+      <td>${badge(j.result_status)}</td>
+      <td>${j.new_fields_count ?? ""}</td>
+      <td>${j.changes_count ?? ""}</td>
+      <td class="muted">${j.duration_s != null ? j.duration_s + "s" : ""}</td>
+    </tr>`).join("") || `<tr><td colspan="8" class="muted">No jobs yet.</td></tr>`;
+  $("pageInfo").textContent = d.total ? `${d.offset + 1}–${Math.min(d.offset + PAGE, d.total)} of ${d.total}` : "";
+  $("prev").disabled = page === 0; $("next").disabled = d.offset + PAGE >= d.total;
+  document.querySelectorAll("#rows tr[data-id]").forEach(tr => tr.onclick = () => openDrawer(tr.dataset.id));
+}
+
+function kv(obj) {
+  const e = Object.entries(obj || {});
+  if (!e.length) return '<div class="muted">—</div>';
+  return `<div class="kv">${e.map(([k,v]) => `<div>${esc(k)}</div><div>${linkify(v)}</div>`).join("")}</div>`;
+}
+function linkify(v) {
+  const s = esc(typeof v === "object" ? JSON.stringify(v) : v);
+  return /^https?:\/\//.test(String(v)) ? `<a href="${s}" target="_blank" rel="noopener noreferrer">${s}</a>` : s;
+}
+
+async function openDrawer(id) {
+  openJob = id;
+  const j = await api("/api/jobs/" + encodeURIComponent(id));
+  const r = j.result || {};
+  const changes = Object.entries(r.changes || {});
+  $("drawer").innerHTML = `
+    <div class="toolbar" style="justify-content:space-between">
+      <div><b>${esc(j.contact_name || j.contact_id || "Job")}</b> ${badge(j.status)} ${badge(r.status)}</div>
+      <div class="toolbar" style="margin:0">
+        <button class="btn-ghost btn-sm" id="dResend">${j.dry_run && j.status==="completed" ? "Send to GHL" : "Re-send webhook"}</button>
+        <button class="btn-ghost btn-sm" id="dRescrape">Re-scrape</button>
+        <button class="btn-ghost btn-sm" id="dClose">Close ✕</button>
+      </div>
+    </div>
+    <div class="mono muted">${esc(j.id)}</div>
+    ${j.error ? `<p class="err">${esc(j.error)}</p>` : ""}
+    ${r.message ? `<p class="muted">${esc(r.message)}</p>` : ""}
+    <h3>Changes (CRM ≠ website) · ${changes.length}</h3>
+    ${changes.length ? `<div class="kv">${changes.map(([k,v]) => `<div>${esc(k)}</div><div><span class="chg">${esc(v.crm_value)}</span> → <span class="new">${linkify(v.website_value)}</span></div>`).join("")}</div>` : '<div class="muted">—</div>'}
+    <h3>New data (missing in CRM) · ${Object.keys(r.new_data||{}).length}</h3>
+    ${kv(r.new_data)}
+    <h3>Contact as received</h3>
+    ${kv(Object.fromEntries(Object.entries(j.contact||{}).filter(([k]) => k !== "website_source")))}
+    <h3>Pages scanned</h3>
+    ${(r.pages_scanned||[]).map(u => `<div class="mono">${linkify(u)}</div>`).join("") || '<div class="muted">—</div>'}
+    <h3>Webhook deliveries</h3>
+    ${(j.delivery_log||[]).length ? `<table><tr><th>At</th><th>Try</th><th>HTTP</th><th>Detail</th></tr>${j.delivery_log.map(d => `<tr><td>${fmtTime(d.at)}</td><td>${d.attempt}</td><td>${esc(d.http_status||"")}</td><td class="mono trunc">${esc(d.error||d.body||"")}</td></tr>`).join("")}</table>` : '<div class="muted">not sent</div>'}
+    <h3>Payload sent to GHL</h3>
+    <pre>${esc(JSON.stringify(r, null, 2))}</pre>
+    <h3>Raw input</h3>
+    <pre>${esc(JSON.stringify(j.input, null, 2))}</pre>`;
+  $("drawer").classList.add("open");
+  $("dClose").onclick = closeDrawer;
+  $("dResend").onclick = () => retry(id, false);
+  $("dRescrape").onclick = () => retry(id, true);
+}
+function closeDrawer() { $("drawer").classList.remove("open"); openJob = null; }
+document.addEventListener("keydown", e => e.key === "Escape" && closeDrawer());
+
+async function retry(id, rescrape) {
+  await api(`/api/jobs/${encodeURIComponent(id)}/retry?rescrape=${rescrape}`, { method: "POST" });
+  setTimeout(() => openDrawer(id), 600); refresh();
+}
+$("retryFailed").onclick = async () => {
+  if (!confirm("Re-queue every failed job?")) return;
+  const r = await api("/api/jobs/retry-failed", { method: "POST" });
+  alert(`Re-queued ${r.requeued} job(s).`); refresh();
+};
+
+$("tGo").onclick = async () => {
+  const website = $("tWebsite").value.trim();
+  if (!website) { $("tMsg").textContent = "website is required"; return; }
+  const body = { website, email: $("tEmail").value.trim(), phone: $("tPhone").value.trim(),
+                 company_name: $("tCompany").value.trim(), contact_id: $("tContact").value.trim() || "dashboard-test" };
+  $("tGo").disabled = true;
+  try {
+    const r = await api(`/api/test?dry_run=${!$("tSend").checked}`, { method: "POST", body: JSON.stringify(body) });
+    $("tMsg").textContent = "queued — opening result…";
+    const poll = async (n) => {
+      const j = await api("/api/jobs/" + r.job_id);
+      if (["queued","running","delivering"].includes(j.status) && n < 120) return setTimeout(() => poll(n+1), 1500);
+      $("tMsg").textContent = ""; openDrawer(r.job_id); refresh();
+    };
+    poll(0);
+  } catch (e) { $("tMsg").textContent = String(e.message || e); }
+  finally { $("tGo").disabled = false; }
+};
+
+let qTimer;
+$("fQ").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => { page = 0; loadJobs(); }, 300); };
+$("fStatus").onchange = () => { page = 0; loadJobs(); };
+$("prev").onclick = () => { page = Math.max(0, page - 1); loadJobs(); };
+$("next").onclick = () => { page++; loadJobs(); };
+
+async function refresh() {
+  try { await Promise.all([loadStats(), loadJobs()]); $("updated").textContent = "updated " + new Date().toLocaleTimeString(); }
+  catch (e) { if (e.message !== "auth") $("updated").textContent = "refresh failed"; }
+}
+setInterval(() => { if (!$("app").hidden && !document.hidden) refresh(); }, 5000);
+
+if (KEY) { api("/api/stats").then(() => { $("app").hidden = false; refresh(); }).catch(() => {}); }
+else showLogin();
+</script>
+</body>
+</html>

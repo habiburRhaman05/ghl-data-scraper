@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# job files (queue + results)
+data/
+*.log
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# local sqlite
+*.db
+*.sqlite3
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

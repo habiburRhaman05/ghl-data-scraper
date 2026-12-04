@@ -1,0 +1,21 @@
+# /etc/systemd/system/enrich-api.service
+# sudo systemctl daemon-reload && sudo systemctl enable --now enrich-api
+[Unit]
+Description=GHL contact enrichment API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=www-data
+WorkingDirectory=/opt/custom-python-scraper
+EnvironmentFile=/opt/custom-python-scraper/.env
+# ONE uvicorn worker: the job queue + worker threads live in this process.
+# Scale scraping with WORKERS in .env, not with --workers.
+ExecStart=/opt/custom-python-scraper/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+# give in-flight HTTP requests a moment; unfinished jobs resume on next start
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
